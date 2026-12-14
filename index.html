@@ -1,0 +1,2131 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#0f172a">
+<link rel="manifest" href="./manifest.json">
+<link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
+<link rel="apple-touch-icon" href="./icon-192.png">
+<title>タグラグビー戦術ボード</title>
+<style>
+  :root {
+    --bg: #0f172a;
+    --panel: #1e293b;
+    --border: #334155;
+    --text: #f8fafc;
+    --sub: #94a3b8;
+    --accent: #3b82f6;
+    --green: #22c55e;
+    --red: #ef4444;
+    --orange: #f97316;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    height: 100%;
+    overflow: hidden;
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  }
+  .app {
+    display: flex;
+    flex-direction: column;
+    height: 100dvh;
+    max-width: 640px;
+    margin: 0 auto;
+  }
+  .install-banner {
+    display: none;
+    background: rgba(59, 130, 246, 0.25);
+    border-bottom: 1px solid var(--accent);
+    padding: 6px 10px;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 12px;
+  }
+  .install-banner.show { display: flex; }
+  .install-btn {
+    background: var(--accent);
+    color: #fff;
+    border: none;
+    padding: 4px 10px;
+    border-radius: 6px;
+    font-weight: 700;
+    font-size: 12px;
+  }
+
+  .header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 5px 6px;
+    background: var(--panel);
+    border-bottom: 1px solid var(--border);
+    gap: 4px;
+  }
+  .header-group {
+    display: flex;
+    gap: 4px;
+    align-items: center;
+  }
+  .h-btn {
+    background: #334155;
+    color: #fff;
+    border: 1px solid #475569;
+    padding: 6px 7px;
+    border-radius: 8px;
+    font-size: 11.5px;
+    font-weight: 700;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .h-btn:active:not(:disabled) { transform: scale(0.94); }
+  .h-btn:disabled {
+    opacity: 0.35;
+    cursor: default;
+  }
+  .h-btn.primary { background: var(--accent); border-color: #60a5fa; }
+  .h-btn.active-form { background: #0f766e; border-color: #2dd4bf; color: #fff; }
+  .h-btn.play { background: var(--green); border-color: #4ade80; color: #052e16; }
+  .h-btn.stop { background: var(--orange); border-color: #fdba74; color: #fff; }
+  .h-btn.danger { background: var(--red); border-color: #f87171; }
+
+  .board-wrap {
+    flex: 1;
+    position: relative;
+    background: #14532d;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    overflow: hidden;
+  }
+  canvas {
+    width: 100%;
+    height: 100%;
+    display: block;
+    touch-action: none;
+  }
+
+  .sel-bar {
+    position: absolute;
+    top: 8px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: rgba(15, 23, 42, 0.96);
+    border: 1.5px solid #38bdf8;
+    border-radius: 14px;
+    padding: 6px 10px;
+    display: none;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-items: center;
+    gap: 5px 6px;
+    box-shadow: 0 4px 14px rgba(0,0,0,0.5);
+    z-index: 10;
+    max-width: 96%;
+  }
+  .sel-ctrl-group {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    background: rgba(30, 41, 59, 0.9);
+    border: 1px solid #475569;
+    border-radius: 999px;
+    padding: 2px 4px;
+  }
+  .sel-mini-btn {
+    background: #334155;
+    color: #fff;
+    border: none;
+    padding: 3px 8px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 800;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .sel-mini-btn:active { background: #475569; }
+  .sel-val-badge {
+    font-size: 11px;
+    font-weight: 800;
+    color: #fde047;
+    min-width: 44px;
+    text-align: center;
+    white-space: nowrap;
+  }
+  .sel-speed-btn {
+    background: #1e293b;
+    color: #e2e8f0;
+    border: 1px solid #64748b;
+    padding: 4px 9px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 800;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .sel-speed-btn.fast { background: #b45309; border-color: #f59e0b; color: #fff; }
+  .sel-speed-btn.slow { background: #1d4ed8; border-color: #60a5fa; color: #fff; }
+  .sel-bar.show { display: flex; }
+  .sel-bar span { font-size: 12px; font-weight: 700; color: #bae6fd; white-space: nowrap; }
+  .sel-flip-btn {
+    background: #0284c7;
+    color: #fff;
+    border: none;
+    padding: 5px 10px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 800;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .sel-del-btn {
+    background: var(--red);
+    color: #fff;
+    border: none;
+    padding: 5px 10px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 800;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+
+  .toast {
+    position: absolute;
+    bottom: 10px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: rgba(15, 23, 42, 0.88);
+    color: #fff;
+    padding: 6px 14px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 700;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.25s;
+    white-space: nowrap;
+  }
+  .toast.show { opacity: 1; }
+
+  .toolbar {
+    background: var(--panel);
+    border-top: 1px solid var(--border);
+    padding: 6px 8px calc(52px + env(safe-area-inset-bottom, 0px));
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .tool-row {
+    display: flex;
+    gap: 5px;
+    justify-content: space-between;
+  }
+  .t-btn {
+    flex: 1;
+    background: #0f172a;
+    color: #cbd5e1;
+    border: 1.5px solid #334155;
+    padding: 7px 4px;
+    border-radius: 8px;
+    font-size: 12px;
+    font-weight: 800;
+    cursor: pointer;
+    text-align: center;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+  }
+  .t-btn.active {
+    border-color: #38bdf8;
+    background: rgba(56, 189, 248, 0.18);
+    color: #fff;
+  }
+  .t-btn.disabled-shape {
+    opacity: 0.35;
+  }
+  .dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    display: inline-block;
+  }
+  .dot-run { background: #111827; border: 1.5px solid #fff; }
+  .dot-pass { background: #ef4444; border: 1.5px dashed #fff; }
+  .dot-decoy { background: #2563eb; border: 1.5px solid #93c5fd; }
+
+  .play-row {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+  }
+  .play-mode-select {
+    background: #0f172a;
+    color: #e2e8f0;
+    border: 1px solid #475569;
+    border-radius: 8px;
+    padding: 6px 6px;
+    font-size: 12px;
+    font-weight: 700;
+  }
+
+  .modal-bg {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.7);
+    display: none;
+    justify-content: center;
+    align-items: center;
+    padding: 16px;
+    z-index: 100;
+  }
+  .modal-bg.show { display: flex; }
+  .modal {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    width: 100%;
+    max-width: 420px;
+    max-height: 82vh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  .modal-head {
+    padding: 12px 14px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-weight: 800;
+    font-size: 15px;
+  }
+  .modal-body {
+    padding: 12px 14px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .save-input-row {
+    display: flex;
+    gap: 6px;
+  }
+  .save-input {
+    flex: 1;
+    background: #0f172a;
+    color: #fff;
+    border: 1px solid #475569;
+    border-radius: 8px;
+    padding: 8px 10px;
+    font-size: 14px;
+  }
+  .saved-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .saved-item {
+    background: #0f172a;
+    border: 1px solid #334155;
+    border-radius: 10px;
+    padding: 10px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+  }
+  .saved-name { font-weight: 700; font-size: 14px; color: #f8fafc; }
+  .saved-meta { font-size: 11px; color: var(--sub); }
+  .saved-actions { display: flex; gap: 6px; }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="install-banner" id="installBanner">
+    <span>📲 戦術ボードをアプリとして追加できます</span>
+    <button class="install-btn" id="installBtn">インストール</button>
+  </div>
+
+  <!-- Top Header with Undo / Redo & Formation Presets -->
+  <div class="header">
+    <div class="header-group">
+      <button class="h-btn primary" onclick="openSaveModal()">💾 保存</button>
+      <button class="h-btn" onclick="exportPNG()">📷 画像</button>
+    </div>
+    <div class="header-group">
+      <button class="h-btn active-form" id="btnFormOne" onclick="setFormation('one')">片サイド</button>
+      <button class="h-btn" id="btnFormBoth" onclick="setFormation('both')">両サイド</button>
+    </div>
+    <div class="header-group">
+      <button class="h-btn" id="undoBtn" onclick="undo()" title="戻す（アンドゥ）">↩</button>
+      <button class="h-btn" id="redoBtn" onclick="redo()" title="進む（リドゥ）">↪</button>
+      <button class="h-btn" onclick="clearLines()" title="線消去">🧹</button>
+    </div>
+  </div>
+
+  <div class="board-wrap" id="boardWrap">
+    <canvas id="board"></canvas>
+    <div class="sel-bar" id="selBar">
+      <span id="selLabel">選択中</span>
+      <div class="sel-ctrl-group" id="selTimingGroup">
+        <button class="sel-mini-btn" onclick="adjustSelectedDelay(-0.5)">◀ -0.5秒</button>
+        <span class="sel-val-badge" id="selDelayVal">±0.0秒</span>
+        <button class="sel-mini-btn" onclick="adjustSelectedDelay(0.5)">+0.5秒 ▶</button>
+      </div>
+      <button class="sel-speed-btn" id="selSpeedBtn" onclick="cycleSelectedSpeed()">速:標準</button>
+      <button class="sel-flip-btn" id="selFlipBtn" onclick="flipSelectedCurve()">🔄 反転</button>
+      <button class="sel-del-btn" onclick="deleteSelectedLine()">🗑 消す</button>
+    </div>
+    <div class="toast" id="toast"></div>
+  </div>
+
+  <div class="toolbar">
+    <div class="tool-row">
+      <button class="t-btn active" id="modeSelect" onclick="setMode('select')">👆 移動・選択</button>
+      <button class="t-btn" id="modeStraight" onclick="setMode('straight')">↗ 直線</button>
+      <button class="t-btn" id="modeCurve" onclick="setMode('curve')">⤴ 曲線</button>
+      <button class="t-btn" id="modeFree" onclick="setMode('free')">〰 補正自由線</button>
+    </div>
+
+    <div class="tool-row">
+      <button class="t-btn active" id="typeRun" onclick="setLineType('run')">
+        <span class="dot dot-run"></span>ラン(黒実線)
+      </button>
+      <button class="t-btn" id="typePass" onclick="setLineType('pass')">
+        <span class="dot dot-pass"></span>パス(赤破線)
+      </button>
+      <button class="t-btn" id="typeDecoy" onclick="setLineType('decoy')">
+        <span class="dot dot-decoy"></span>デコイ(青実線)
+      </button>
+    </div>
+
+    <div class="play-row">
+      <button class="h-btn play" style="flex:1.2;padding:8px 6px;font-size:13px;" id="playBtn" onclick="togglePlay()">▶ 動かす</button>
+      <select class="play-mode-select" id="playSpeed" title="再生速度">
+        <option value="1" selected>標準</option>
+        <option value="0.67">少し遅く</option>
+        <option value="0.5">半分(遅)</option>
+        <option value="0.33">超スロー</option>
+      </select>
+      <select class="play-mode-select" id="playOrder">
+        <option value="auto">パス連動</option>
+        <option value="sync">一斉</option>
+      </select>
+      <button class="h-btn" style="padding:8px 7px;" onclick="resetAnimPos()">⏹ 戻す</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-bg" id="saveModal">
+  <div class="modal">
+    <div class="modal-head">
+      <span>💾 戦術の保存・呼び出し（後から編集可）</span>
+      <button class="h-btn" onclick="closeSaveModal()">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="save-input-row">
+        <input type="text" id="playNameInput" class="save-input" placeholder="戦術名（例：片サイド 2-4パス）">
+        <button class="h-btn primary" onclick="saveCurrentPlay()">保存</button>
+      </div>
+      <div style="font-size:12px;color:#94a3b8;">※保存した戦術を開くと、後から特定の線だけ選んで消したり描き直せます。</div>
+      <div class="saved-list" id="savedList"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js').catch(() => {});
+  });
+}
+let deferredPrompt = null;
+window.addEventListener('beforeinstallprompt', (e) => {
+  e.preventDefault();
+  deferredPrompt = e;
+  document.getElementById('installBanner').classList.add('show');
+});
+document.getElementById('installBtn').addEventListener('click', async () => {
+  if (!deferredPrompt) return;
+  deferredPrompt.prompt();
+  await deferredPrompt.userChoice;
+  document.getElementById('installBanner').classList.remove('show');
+  deferredPrompt = null;
+});
+
+const LOGICAL_W = 520;
+const LOGICAL_H = 780;
+const canvas = document.getElementById('board');
+const ctx = canvas.getContext('2d');
+const wrap = document.getElementById('boardWrap');
+
+let scale = 1;
+let offsetX = 0;
+let offsetY = 0;
+
+function resizeCanvas() {
+  const dpr = window.devicePixelRatio || 1;
+  const rect = wrap.getBoundingClientRect();
+  if (rect.width === 0 || rect.height === 0) return;
+  canvas.width = Math.round(rect.width * dpr);
+  canvas.height = Math.round(rect.height * dpr);
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+  const scaleX = rect.width / LOGICAL_W;
+  const scaleY = rect.height / LOGICAL_H;
+  scale = Math.min(scaleX, scaleY);
+  offsetX = (rect.width - LOGICAL_W * scale) / 2;
+  offsetY = (rect.height - LOGICAL_H * scale) / 2;
+  draw();
+}
+window.addEventListener('resize', resizeCanvas);
+if (typeof ResizeObserver !== 'undefined') {
+  new ResizeObserver(resizeCanvas).observe(wrap);
+}
+
+function toLogical(clientX, clientY) {
+  const rect = canvas.getBoundingClientRect();
+  return {
+    x: Math.max(12, Math.min(LOGICAL_W - 12, (clientX - rect.left - offsetX) / scale)),
+    y: Math.max(12, Math.min(LOGICAL_H - 12, (clientY - rect.top - offsetY) / scale))
+  };
+}
+
+// Convert physical CSS pixels (finger size) to logical court units
+function cssPxToLogical(px) {
+  return px / Math.max(scale, 0.25);
+}
+
+let mode = 'select';
+let lineType = 'run';
+let currentFormation = 'one';
+let tokens = [];
+let lines = [];
+let selectedLineId = null;
+
+// Full Undo / Redo History Stack
+const MAX_HISTORY = 50;
+let history = [];
+let historyIndex = -1;
+
+let draggingToken = null;
+let draggingHandle = null;
+let dragMoved = false;
+let drawingLine = null;
+let rawFreePoints = [];
+let activePointerId = null;
+
+let isPlaying = false;
+let animFrameId = null;
+let animStartTime = 0;
+let savedPreAnimTokens = null;
+let animTasks = [];
+
+function createFormationTokens(type) {
+  if (type === 'both') {
+    return [
+      { id: 'r1', team: 'red', label: '1', x: 260, y: 315 },
+      { id: 'r2', team: 'red', label: '2', x: 260, y: 265 },
+      { id: 'r3', team: 'red', label: '3', x: 178, y: 222 },
+      { id: 'r4', team: 'red', label: '4', x: 82,  y: 155 },
+      { id: 'r5', team: 'red', label: '5', x: 438, y: 175 },
+      { id: 'b4', team: 'blue', label: '4', x: 100, y: 445 },
+      { id: 'b2', team: 'blue', label: '2', x: 180, y: 445 },
+      { id: 'b1', team: 'blue', label: '1', x: 260, y: 445 },
+      { id: 'b3', team: 'blue', label: '3', x: 340, y: 445 },
+      { id: 'b5', team: 'blue', label: '5', x: 420, y: 445 },
+      { id: 'ball', team: 'ball', label: '', x: 284, y: 315 }
+    ];
+  } else {
+    return [
+      { id: 'r1', team: 'red', label: '1', x: 82,  y: 320 },
+      { id: 'r2', team: 'red', label: '2', x: 82,  y: 270 },
+      { id: 'r3', team: 'red', label: '3', x: 182, y: 215 },
+      { id: 'r4', team: 'red', label: '4', x: 310, y: 168 },
+      { id: 'r5', team: 'red', label: '5', x: 438, y: 168 },
+      { id: 'b1', team: 'blue', label: '1', x: 60,  y: 445 },
+      { id: 'b2', team: 'blue', label: '2', x: 140, y: 445 },
+      { id: 'b3', team: 'blue', label: '3', x: 235, y: 445 },
+      { id: 'b4', team: 'blue', label: '4', x: 315, y: 445 },
+      { id: 'b5', team: 'blue', label: '5', x: 415, y: 445 },
+      { id: 'ball', team: 'ball', label: '', x: 106, y: 320 }
+    ];
+  }
+}
+
+function pushHistory() {
+  const snapshot = {
+    formation: currentFormation,
+    tokens: tokens.map(t => ({ ...t })),
+    lines: JSON.parse(JSON.stringify(lines))
+  };
+  history = history.slice(0, historyIndex + 1);
+  history.push(snapshot);
+  if (history.length > MAX_HISTORY) {
+    history.shift();
+  } else {
+    historyIndex++;
+  }
+  updateUndoRedoButtons();
+}
+
+function updateUndoRedoButtons() {
+  const uBtn = document.getElementById('undoBtn');
+  const rBtn = document.getElementById('redoBtn');
+  if (uBtn) uBtn.disabled = historyIndex <= 0;
+  if (rBtn) rBtn.disabled = historyIndex >= history.length - 1;
+}
+
+function applySnapshot(snap) {
+  currentFormation = snap.formation;
+  tokens = snap.tokens.map(t => ({ ...t }));
+  lines = JSON.parse(JSON.stringify(snap.lines));
+  savedPreAnimTokens = null;
+  document.getElementById('btnFormOne').classList.toggle('active-form', currentFormation === 'one');
+  document.getElementById('btnFormBoth').classList.toggle('active-form', currentFormation === 'both');
+  if (selectedLineId && !lines.some(l => l.id === selectedLineId)) {
+    selectLine(null);
+  }
+  updateUndoRedoButtons();
+  draw();
+}
+
+function undo() {
+  if (isPlaying) stopPlay(true);
+  if (historyIndex <= 0) return;
+  historyIndex--;
+  applySnapshot(history[historyIndex]);
+  showToast('1つ戻しました（アンドゥ）');
+}
+
+function redo() {
+  if (isPlaying) stopPlay(true);
+  if (historyIndex >= history.length - 1) return;
+  historyIndex++;
+  applySnapshot(history[historyIndex]);
+  showToast('やり直しました（リドゥ）');
+}
+
+// Initialize state & first history snapshot
+tokens = createFormationTokens('one');
+pushHistory();
+
+function setFormation(type) {
+  if (isPlaying) stopPlay(true);
+  currentFormation = type;
+  tokens = createFormationTokens(type);
+  savedPreAnimTokens = null;
+  document.getElementById('btnFormOne').classList.toggle('active-form', type === 'one');
+  document.getElementById('btnFormBoth').classList.toggle('active-form', type === 'both');
+  pushHistory();
+  draw();
+  showToast(`初期配置：${type === 'one' ? '片サイド' : '両サイド'}`);
+}
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(t._timer);
+  t._timer = setTimeout(() => t.classList.remove('show'), 1800);
+}
+
+function updateShapeButtonsForLineType() {
+  const isPass = (lineType === 'pass');
+  document.getElementById('modeCurve').classList.toggle('disabled-shape', isPass);
+  document.getElementById('modeFree').classList.toggle('disabled-shape', isPass);
+}
+
+function setMode(m) {
+  if (isPlaying) stopPlay(true);
+  if (lineType === 'pass' && (m === 'curve' || m === 'free')) {
+    m = 'straight';
+    showToast('パス（赤破線）は直線のみです');
+  }
+  mode = m;
+  ['Select', 'Straight', 'Curve', 'Free'].forEach(name => {
+    document.getElementById('mode' + name).classList.toggle('active', m === name.toLowerCase());
+  });
+  if (m !== 'select') {
+    selectLine(null);
+  }
+  updateShapeButtonsForLineType();
+  draw();
+}
+
+function setLineType(t) {
+  lineType = t;
+  ['Run', 'Pass', 'Decoy'].forEach(name => {
+    document.getElementById('type' + name).classList.toggle('active', t === name.toLowerCase());
+  });
+  updateShapeButtonsForLineType();
+  if (t === 'pass') {
+    setMode('straight');
+  } else if (mode === 'select') {
+    setMode('curve');
+  }
+}
+
+function updateSelBarControls(ln) {
+  const timingGroup = document.getElementById('selTimingGroup');
+  const speedBtn = document.getElementById('selSpeedBtn');
+  const delayVal = document.getElementById('selDelayVal');
+  const isMovable = (ln.type !== 'pass');
+  timingGroup.style.display = isMovable ? 'inline-flex' : 'none';
+  speedBtn.style.display = isMovable ? 'inline-block' : 'none';
+  if (isMovable) {
+    const d = ln.delaySec || 0;
+    delayVal.textContent = d === 0 ? '±0.0秒' : (d > 0 ? `+${d.toFixed(1)}秒` : `${d.toFixed(1)}秒`);
+    const sp = ln.speedMode || 'normal';
+    speedBtn.classList.remove('fast', 'slow');
+    if (sp === 'fast') {
+      speedBtn.textContent = '速:速い';
+      speedBtn.classList.add('fast');
+    } else if (sp === 'slow') {
+      speedBtn.textContent = '速:遅い';
+      speedBtn.classList.add('slow');
+    } else {
+      speedBtn.textContent = '速:標準';
+    }
+  }
+}
+
+function selectLine(id) {
+  selectedLineId = id;
+  const bar = document.getElementById('selBar');
+  const flipBtn = document.getElementById('selFlipBtn');
+  if (id) {
+    const ln = lines.find(l => l.id === id);
+    if (!ln) { bar.classList.remove('show'); return; }
+    const typeName = ln.type === 'run' ? 'ラン(黒)' : (ln.type === 'pass' ? 'パス(赤)' : 'デコイ(青)');
+    document.getElementById('selLabel').textContent = typeName;
+    flipBtn.style.display = ln.shape === 'curve' ? 'inline-block' : 'none';
+    updateSelBarControls(ln);
+    bar.classList.add('show');
+  } else {
+    bar.classList.remove('show');
+  }
+  draw();
+}
+
+function adjustSelectedDelay(delta) {
+  if (!selectedLineId) return;
+  const ln = lines.find(l => l.id === selectedLineId);
+  if (!ln || ln.type === 'pass') return;
+  const cur = ln.delaySec || 0;
+  const next = Math.max(-2.0, Math.min(5.0, Math.round((cur + delta) * 10) / 10));
+  ln.delaySec = next;
+  updateSelBarControls(ln);
+  pushHistory();
+  const label = next === 0 ? '±0.0秒（標準）' : (next > 0 ? `+${next.toFixed(1)}秒（遅らせる）` : `${next.toFixed(1)}秒（早める）`);
+  showToast(`動き出し：${label}`);
+}
+
+function cycleSelectedSpeed() {
+  if (!selectedLineId) return;
+  const ln = lines.find(l => l.id === selectedLineId);
+  if (!ln || ln.type === 'pass') return;
+  const order = ['normal', 'fast', 'slow'];
+  const cur = ln.speedMode || 'normal';
+  const next = order[(order.indexOf(cur) + 1) % order.length];
+  ln.speedMode = next;
+  updateSelBarControls(ln);
+  pushHistory();
+  const names = { normal: '標準', fast: '速い（1.4倍）', slow: '遅い（0.7倍）' };
+  showToast(`移動スピード：${names[next]}`);
+}
+
+function flipSelectedCurve() {
+  if (!selectedLineId) return;
+  const ln = lines.find(l => l.id === selectedLineId);
+  if (!ln || ln.shape !== 'curve') return;
+  const mx = (ln.x1 + ln.x2) / 2;
+  const my = (ln.y1 + ln.y2) / 2;
+  ln.cx = 2 * mx - ln.cx;
+  ln.cy = 2 * my - ln.cy;
+  pushHistory();
+  draw();
+  showToast('カーブの向きを反転しました');
+}
+
+function deleteSelectedLine() {
+  if (!selectedLineId) return;
+  lines = lines.filter(l => l.id !== selectedLineId);
+  selectLine(null);
+  pushHistory();
+  showToast('選択した線を削除しました');
+}
+
+function clearLines() {
+  if (isPlaying) stopPlay(true);
+  if (lines.length === 0) return;
+  if (confirm('描いた線をすべて消去しますか？（コマの位置は残ります）')) {
+    lines = [];
+    selectLine(null);
+    pushHistory();
+    showToast('線をすべて消去しました');
+  }
+}
+
+function dist(x1, y1, x2, y2) {
+  return Math.hypot(x2 - x1, y2 - y1);
+}
+
+function distToSegment(px, py, x1, y1, x2, y2) {
+  const dx = x2 - x1;
+  const dy = y2 - y1;
+  const l2 = dx * dx + dy * dy;
+  if (l2 === 0) return dist(px, py, x1, y1);
+  let t = ((px - x1) * dx + (py - y1) * dy) / l2;
+  t = Math.max(0, Math.min(1, t));
+  return dist(px, py, x1 + t * dx, y1 + t * dy);
+}
+
+// Ramer-Douglas-Peucker simplification to extract key turning points from freehand stroke
+function rdpSimplify(pts, epsilon) {
+  if (pts.length <= 2) return pts.slice();
+  let maxDist = 0;
+  let index = 0;
+  const start = pts[0];
+  const end = pts[pts.length - 1];
+  for (let i = 1; i < pts.length - 1; i++) {
+    const d = distToSegment(pts[i].x, pts[i].y, start.x, start.y, end.x, end.y);
+    if (d > maxDist) {
+      maxDist = d;
+      index = i;
+    }
+  }
+  if (maxDist > epsilon) {
+    const left = rdpSimplify(pts.slice(0, index + 1), epsilon);
+    const right = rdpSimplify(pts.slice(index), epsilon);
+    return left.slice(0, -1).concat(right);
+  }
+  return [start, end];
+}
+
+// Convert raw freehand stroke into 3..6 clean editable nodes with auto corner/curve detection
+function simplifyToNodes(rawPts) {
+  if (rawPts.length < 2) return rawPts.map(p => ({ x: p.x, y: p.y, corner: false }));
+  // Adaptive epsilon to keep node count compact (ideally 3 to 6 nodes)
+  let eps = 24;
+  let simplified = rdpSimplify(rawPts, eps);
+  while (simplified.length > 6 && eps < 80) {
+    eps += 10;
+    simplified = rdpSimplify(rawPts, eps);
+  }
+  // Ensure at least 3 points if stroke is reasonably long so user can bend it
+  if (simplified.length === 2 && rawPts.length >= 5) {
+    const mid = rawPts[Math.floor(rawPts.length / 2)];
+    simplified = [simplified[0], mid, simplified[1]];
+  }
+  return simplified.map((p, i, arr) => {
+    let isCorner = false;
+    if (i > 0 && i < arr.length - 1) {
+      const prev = arr[i - 1];
+      const next = arr[i + 1];
+      const v1x = p.x - prev.x, v1y = p.y - prev.y;
+      const v2x = next.x - p.x, v2y = next.y - p.y;
+      const m1 = Math.hypot(v1x, v1y) || 1;
+      const m2 = Math.hypot(v2x, v2y) || 1;
+      const cosA = (v1x * v2x + v1y * v2y) / (m1 * m2);
+      // Sharp bend (> ~75 deg turn) defaults to corner (straight), gentler bend defaults to smooth curve
+      if (cosA < 0.25) isCorner = true;
+    }
+    return { x: p.x, y: p.y, corner: isCorner };
+  });
+}
+
+// Evaluate mixed curve/corner nodes into dense smooth points
+function evaluateNodePath(nodes, segSteps = 16) {
+  if (!nodes || nodes.length < 2) return nodes || [];
+  if (nodes.length === 2) {
+    const pts = [];
+    for (let i = 0; i <= segSteps; i++) {
+      const t = i / segSteps;
+      pts.push({
+        x: nodes[0].x + (nodes[1].x - nodes[0].x) * t,
+        y: nodes[0].y + (nodes[1].y - nodes[0].y) * t
+      });
+    }
+    return pts;
+  }
+
+  // Build sub-segments using midpoint quadratic curves for smooth nodes and direct lines for corner nodes
+  const anchors = [];
+  anchors.push({ type: 'pt', x: nodes[0].x, y: nodes[0].y });
+  for (let i = 1; i < nodes.length - 1; i++) {
+    const prev = nodes[i - 1];
+    const curr = nodes[i];
+    const next = nodes[i + 1];
+    if (curr.corner) {
+      anchors.push({ type: 'pt', x: curr.x, y: curr.y });
+    } else {
+      const m1x = prev.corner || i === 1 ? (prev.x + curr.x) / 2 : (prev.x + curr.x) / 2;
+      const m1y = prev.corner || i === 1 ? (prev.y + curr.y) / 2 : (prev.y + curr.y) / 2;
+      const m2x = (curr.x + next.x) / 2;
+      const m2y = (curr.y + next.y) / 2;
+      anchors.push({ type: 'pt', x: m1x, y: m1y });
+      anchors.push({ type: 'quad', cx: curr.x, cy: curr.y, x: m2x, y: m2y });
+    }
+  }
+  anchors.push({ type: 'pt', x: nodes[nodes.length - 1].x, y: nodes[nodes.length - 1].y });
+
+  const out = [{ x: anchors[0].x, y: anchors[0].y }];
+  for (let i = 1; i < anchors.length; i++) {
+    const prevPt = out[out.length - 1];
+    const a = anchors[i];
+    if (a.type === 'pt') {
+      if (dist(prevPt.x, prevPt.y, a.x, a.y) > 0.5) {
+        const sub = Math.max(4, Math.round(segSteps / 2));
+        for (let s = 1; s <= sub; s++) {
+          const t = s / sub;
+          out.push({ x: prevPt.x + (a.x - prevPt.x) * t, y: prevPt.y + (a.y - prevPt.y) * t });
+        }
+      }
+    } else if (a.type === 'quad') {
+      for (let s = 1; s <= segSteps; s++) {
+        const t = s / segSteps;
+        const mt = 1 - t;
+        out.push({
+          x: mt * mt * prevPt.x + 2 * mt * t * a.cx + t * t * a.x,
+          y: mt * mt * prevPt.y + 2 * mt * t * a.cy + t * t * a.y
+        });
+      }
+    }
+  }
+  return out;
+}
+
+function getLineSamplePoints(ln, steps = 40) {
+  const pts = [];
+  if (ln.shape === 'straight') {
+    for (let i = 0; i <= steps; i++) {
+      const t = i / steps;
+      pts.push({ x: ln.x1 + (ln.x2 - ln.x1) * t, y: ln.y1 + (ln.y2 - ln.y1) * t });
+    }
+  } else if (ln.shape === 'curve') {
+    for (let i = 0; i <= steps; i++) {
+      const t = i / steps;
+      const mt = 1 - t;
+      pts.push({
+        x: mt * mt * ln.x1 + 2 * mt * t * ln.cx + t * t * ln.x2,
+        y: mt * mt * ln.y1 + 2 * mt * t * ln.cy + t * t * ln.y2
+      });
+    }
+  } else if (ln.shape === 'free') {
+    if (ln.nodes && ln.nodes.length >= 2) {
+      return evaluateNodePath(ln.nodes, 16);
+    }
+    if (ln.points && ln.points.length >= 2) {
+      return ln.points;
+    }
+  }
+  return pts;
+}
+
+// High-sensitivity CSS-pixel based hit testing
+function hitTestLine(px, py) {
+  let bestId = null;
+  let bestDist = cssPxToLogical(28); // 28 CSS px finger tolerance on any screen
+  for (let i = lines.length - 1; i >= 0; i--) {
+    const ln = lines[i];
+    const pts = getLineSamplePoints(ln, 32);
+    for (let j = 0; j < pts.length - 1; j++) {
+      const d = distToSegment(px, py, pts[j].x, pts[j].y, pts[j + 1].x, pts[j + 1].y);
+      if (d < bestDist) {
+        bestDist = d;
+        bestId = ln.id;
+      }
+    }
+  }
+  return { id: bestId, dist: bestDist };
+}
+
+function hitTestToken(px, py) {
+  let bestTk = null;
+  let bestDist = cssPxToLogical(30); // 30 CSS px generous finger radius
+  for (let i = 0; i < tokens.length; i++) {
+    const tk = tokens[i];
+    const maxR = cssPxToLogical(tk.team === 'ball' ? 26 : 30);
+    const d = dist(px, py, tk.x, tk.y);
+    if (d <= maxR && d < bestDist) {
+      bestDist = d;
+      bestTk = tk;
+    }
+  }
+  return { token: bestTk, dist: bestDist };
+}
+
+function drawPitch() {
+  ctx.fillStyle = '#15803d';
+  ctx.fillRect(0, 0, LOGICAL_W, LOGICAL_H);
+
+  ctx.fillStyle = 'rgba(255,255,255,0.04)';
+  for (let y = 0; y < LOGICAL_H; y += 78) {
+    if ((y / 78) % 2 === 0) ctx.fillRect(0, y, LOGICAL_W, 39);
+  }
+
+  ctx.strokeStyle = 'rgba(255,255,255,0.85)';
+  ctx.lineWidth = 3;
+  ctx.strokeRect(20, 22, LOGICAL_W - 40, LOGICAL_H - 44);
+
+  ctx.beginPath();
+  ctx.moveTo(20, 92); ctx.lineTo(LOGICAL_W - 20, 92);
+  ctx.moveTo(20, LOGICAL_H - 92); ctx.lineTo(LOGICAL_W - 20, LOGICAL_H - 92);
+  ctx.stroke();
+
+  ctx.beginPath();
+  ctx.moveTo(20, LOGICAL_H / 2); ctx.lineTo(LOGICAL_W - 20, LOGICAL_H / 2);
+  ctx.stroke();
+
+  ctx.save();
+  ctx.strokeStyle = 'rgba(255,255,255,0.35)';
+  ctx.setLineDash([8, 8]);
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(20, 240); ctx.lineTo(LOGICAL_W - 20, 240);
+  ctx.moveTo(20, 540); ctx.lineTo(LOGICAL_W - 20, 540);
+  ctx.stroke();
+  ctx.restore();
+
+  ctx.fillStyle = 'rgba(255,255,255,0.45)';
+  ctx.font = 'bold 14px sans-serif';
+  ctx.textAlign = 'left';
+  ctx.fillText(currentFormation === 'one' ? '片サイド' : '両サイド', 34, 116);
+
+  ctx.fillStyle = 'rgba(255,255,255,0.45)';
+  ctx.font = 'bold 15px sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText('▼ 攻 撃 方 向 （トライライン） ▼', LOGICAL_W / 2, LOGICAL_H - 50);
+}
+
+function drawArrowHead(x, y, angle, color) {
+  const headLen = 15;
+  ctx.save();
+  ctx.fillStyle = color;
+  ctx.beginPath();
+  ctx.moveTo(x, y);
+  ctx.lineTo(x - headLen * Math.cos(angle - Math.PI / 6), y - headLen * Math.sin(angle - Math.PI / 6));
+  ctx.lineTo(x - headLen * Math.cos(angle + Math.PI / 6), y - headLen * Math.sin(angle + Math.PI / 6));
+  ctx.closePath();
+  ctx.fill();
+  ctx.restore();
+}
+
+function drawLineObj(ln, isSelected, hideHandles = false) {
+  let color = '#111827';
+  let dash = [];
+  if (ln.type === 'pass') {
+    color = '#ef4444';
+    dash = [11, 7];
+  } else if (ln.type === 'decoy') {
+    color = '#2563eb';
+  }
+
+  ctx.save();
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+
+  if (isSelected && !hideHandles) {
+    ctx.strokeStyle = 'rgba(56, 189, 248, 0.85)';
+    ctx.lineWidth = 15;
+    ctx.setLineDash([]);
+    traceLinePath(ln);
+    ctx.stroke();
+  }
+
+  ctx.strokeStyle = color;
+  ctx.lineWidth = 4.5;
+  ctx.setLineDash(dash);
+  traceLinePath(ln);
+  ctx.stroke();
+  ctx.restore();
+
+  let endX, endY, angle;
+  if (ln.shape === 'straight') {
+    endX = ln.x2; endY = ln.y2;
+    angle = Math.atan2(ln.y2 - ln.y1, ln.x2 - ln.x1);
+  } else if (ln.shape === 'curve') {
+    endX = ln.x2; endY = ln.y2;
+    angle = Math.atan2(ln.y2 - ln.cy, ln.x2 - ln.cx);
+  } else if (ln.shape === 'free') {
+    const pts = (ln.nodes && ln.nodes.length >= 2) ? evaluateNodePath(ln.nodes, 16) : (ln.points || []);
+    if (pts.length >= 2) {
+      const pLast = pts[pts.length - 1];
+      const pPrev = pts[Math.max(0, pts.length - 3)];
+      endX = pLast.x; endY = pLast.y;
+      angle = Math.atan2(pLast.y - pPrev.y, pLast.x - pPrev.x);
+    }
+  }
+  if (endX !== undefined) {
+    drawArrowHead(endX, endY, angle, color);
+  }
+
+  if (isSelected && !hideHandles) {
+    ctx.save();
+    if (ln.shape === 'curve' || ln.shape === 'straight') {
+      if (ln.shape === 'curve') {
+        ctx.strokeStyle = 'rgba(255,255,255,0.8)';
+        ctx.setLineDash([5, 5]);
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(ln.x1, ln.y1);
+        ctx.lineTo(ln.cx, ln.cy);
+        ctx.lineTo(ln.x2, ln.y2);
+        ctx.stroke();
+
+        if (draggingHandle === 'cp') {
+          ctx.fillStyle = 'rgba(34, 197, 94, 0.35)';
+          ctx.beginPath();
+          ctx.arc(ln.cx, ln.cy, 28, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.fillStyle = '#22c55e';
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 3.5;
+        ctx.setLineDash([]);
+        ctx.beginPath();
+        ctx.arc(ln.cx, ln.cy, 16, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      }
+      [ ['start', ln.x1, ln.y1], ['end', ln.x2, ln.y2] ].forEach(([tag, hx, hy]) => {
+        if (draggingHandle === tag) {
+          ctx.fillStyle = 'rgba(56, 189, 248, 0.35)';
+          ctx.beginPath();
+          ctx.arc(hx, hy, 22, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.fillStyle = '#38bdf8';
+        ctx.strokeStyle = '#fff';
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.arc(hx, hy, 10, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      });
+    } else if (ln.shape === 'free' && ln.nodes && ln.nodes.length >= 2) {
+      // Faint guide polygon connecting editable nodes
+      ctx.strokeStyle = 'rgba(255,255,255,0.45)';
+      ctx.setLineDash([4, 4]);
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(ln.nodes[0].x, ln.nodes[0].y);
+      for (let i = 1; i < ln.nodes.length; i++) ctx.lineTo(ln.nodes[i].x, ln.nodes[i].y);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      ln.nodes.forEach((nd, idx) => {
+        const isEnd = (idx === 0 || idx === ln.nodes.length - 1);
+        const isActive = (draggingHandle && draggingHandle.type === 'node' && draggingHandle.index === idx);
+        if (isActive) {
+          ctx.fillStyle = 'rgba(255, 255, 255, 0.35)';
+          ctx.beginPath();
+          ctx.arc(nd.x, nd.y, 26, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        if (isEnd) {
+          // Start / End handle: sky blue circle
+          ctx.fillStyle = '#38bdf8';
+          ctx.strokeStyle = '#ffffff';
+          ctx.lineWidth = 2.5;
+          ctx.beginPath();
+          ctx.arc(nd.x, nd.y, 11, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+        } else if (nd.corner) {
+          // Corner (straight) node: orange square
+          ctx.fillStyle = '#f97316';
+          ctx.strokeStyle = '#ffffff';
+          ctx.lineWidth = 3;
+          ctx.fillRect(nd.x - 11, nd.y - 11, 22, 22);
+          ctx.strokeRect(nd.x - 11, nd.y - 11, 22, 22);
+        } else {
+          // Smooth (curve) node: green circle
+          ctx.fillStyle = '#22c55e';
+          ctx.strokeStyle = '#ffffff';
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          ctx.arc(nd.x, nd.y, 13, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+        }
+      });
+    }
+    ctx.restore();
+  }
+}
+
+function traceLinePath(ln) {
+  ctx.beginPath();
+  if (ln.shape === 'straight') {
+    ctx.moveTo(ln.x1, ln.y1);
+    ctx.lineTo(ln.x2, ln.y2);
+  } else if (ln.shape === 'curve') {
+    ctx.moveTo(ln.x1, ln.y1);
+    ctx.quadraticCurveTo(ln.cx, ln.cy, ln.x2, ln.y2);
+  } else if (ln.shape === 'free') {
+    const pts = (ln.nodes && ln.nodes.length >= 2) ? evaluateNodePath(ln.nodes, 16) : (ln.points || []);
+    if (pts.length >= 2) {
+      ctx.moveTo(pts[0].x, pts[0].y);
+      for (let i = 1; i < pts.length; i++) {
+        ctx.lineTo(pts[i].x, pts[i].y);
+      }
+    }
+  }
+}
+
+function drawTokens() {
+  tokens.forEach(tk => {
+    ctx.save();
+    const isGrabbed = draggingToken && draggingToken.id === tk.id;
+    if (isGrabbed) {
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.32)';
+      ctx.beginPath();
+      ctx.arc(tk.x, tk.y, 26, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    if (tk.team === 'ball') {
+      ctx.translate(tk.x, tk.y);
+      ctx.rotate(-0.4);
+      ctx.fillStyle = '#f97316';
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.ellipse(0, 0, 11, 7, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(-5, 0); ctx.lineTo(5, 0);
+      ctx.stroke();
+    } else {
+      ctx.fillStyle = tk.team === 'red' ? '#ef4444' : '#2563eb';
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 2.5;
+      ctx.shadowColor = 'rgba(0,0,0,0.35)';
+      ctx.shadowBlur = 4;
+      ctx.beginPath();
+      ctx.arc(tk.x, tk.y, 14, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.shadowBlur = 0;
+      ctx.stroke();
+
+      ctx.fillStyle = '#ffffff';
+      ctx.font = '900 14px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(tk.label, tk.x, tk.y + 1);
+    }
+    ctx.restore();
+  });
+}
+
+function draw(hideHandles = false) {
+  const rect = wrap.getBoundingClientRect();
+  ctx.clearRect(0, 0, rect.width, rect.height);
+  ctx.save();
+  ctx.translate(offsetX, offsetY);
+  ctx.scale(scale, scale);
+
+  drawPitch();
+  lines.forEach(ln => drawLineObj(ln, ln.id === selectedLineId, hideHandles));
+  if (drawingLine) drawLineObj(drawingLine, false, true);
+  drawTokens();
+
+  ctx.restore();
+}
+
+function resetPointerState() {
+  if ((draggingToken || draggingHandle) && dragMoved) {
+    pushHistory();
+  }
+  draggingToken = null;
+  draggingHandle = null;
+  dragMoved = false;
+  drawingLine = null;
+  rawFreePoints = [];
+  activePointerId = null;
+  draw();
+}
+
+canvas.addEventListener('pointerdown', (e) => {
+  if (isPlaying) return;
+  if (activePointerId !== null) return;
+  e.preventDefault();
+  activePointerId = e.pointerId;
+  try { canvas.setPointerCapture(e.pointerId); } catch (_) {}
+  const p = toLogical(e.clientX, e.clientY);
+  dragMoved = false;
+
+  // 1. Always check handles of currently selected line first
+  if (selectedLineId) {
+    const sel = lines.find(l => l.id === selectedLineId);
+    if (sel && (sel.shape === 'curve' || sel.shape === 'straight')) {
+      if (sel.shape === 'curve' && dist(p.x, p.y, sel.cx, sel.cy) <= cssPxToLogical(38)) {
+        draggingHandle = 'cp';
+        draw();
+        return;
+      }
+      if (dist(p.x, p.y, sel.x1, sel.y1) <= cssPxToLogical(28)) {
+        draggingHandle = 'start';
+        draw();
+        return;
+      }
+      if (dist(p.x, p.y, sel.x2, sel.y2) <= cssPxToLogical(28)) {
+        draggingHandle = 'end';
+        draw();
+        return;
+      }
+    } else if (sel && sel.shape === 'free' && sel.nodes && sel.nodes.length >= 2) {
+      let bestIdx = -1;
+      let bestD = cssPxToLogical(32);
+      sel.nodes.forEach((nd, idx) => {
+        const d = dist(p.x, p.y, nd.x, nd.y);
+        if (d < bestD) {
+          bestD = d;
+          bestIdx = idx;
+        }
+      });
+      if (bestIdx >= 0) {
+        draggingHandle = { type: 'node', index: bestIdx, startX: p.x, startY: p.y };
+        draw();
+        return;
+      }
+    }
+  }
+
+  // 2. Select / Move mode: smart priority between token and line
+  if (mode === 'select') {
+    const tkHit = hitTestToken(p.x, p.y);
+    const lnHit = hitTestLine(p.x, p.y);
+
+    // If tap is directly on a token (within 22 CSS px), prioritize token; otherwise pick whichever is closer
+    if (tkHit.token && (!lnHit.id || tkHit.dist <= cssPxToLogical(22) || tkHit.dist <= lnHit.dist)) {
+      draggingToken = tkHit.token;
+      selectLine(null);
+      draw();
+      return;
+    }
+    if (lnHit.id) {
+      selectLine(lnHit.id);
+      return;
+    }
+    selectLine(null);
+    return;
+  }
+
+  // 3. Drawing modes
+  selectLine(null);
+  const id = 'ln_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
+  if (mode === 'straight') {
+    drawingLine = { id, type: lineType, shape: 'straight', x1: p.x, y1: p.y, x2: p.x, y2: p.y };
+  } else if (mode === 'curve') {
+    drawingLine = { id, type: lineType, shape: 'curve', x1: p.x, y1: p.y, x2: p.x, y2: p.y, cx: p.x, cy: p.y };
+  } else if (mode === 'free') {
+    rawFreePoints = [p];
+    drawingLine = { id, type: lineType, shape: 'free', points: [p] };
+  }
+  draw();
+});
+
+canvas.addEventListener('pointermove', (e) => {
+  if (isPlaying || e.pointerId !== activePointerId) return;
+  const p = toLogical(e.clientX, e.clientY);
+
+  if (draggingHandle && selectedLineId) {
+    const sel = lines.find(l => l.id === selectedLineId);
+    if (sel) {
+      if (draggingHandle === 'cp') { sel.cx = p.x; sel.cy = p.y; dragMoved = true; }
+      else if (draggingHandle === 'start') { sel.x1 = p.x; sel.y1 = p.y; dragMoved = true; }
+      else if (draggingHandle === 'end') { sel.x2 = p.x; sel.y2 = p.y; dragMoved = true; }
+      else if (draggingHandle.type === 'node' && sel.nodes && sel.nodes[draggingHandle.index]) {
+        if (dist(p.x, p.y, draggingHandle.startX, draggingHandle.startY) >= cssPxToLogical(6)) {
+          sel.nodes[draggingHandle.index].x = p.x;
+          sel.nodes[draggingHandle.index].y = p.y;
+          dragMoved = true;
+        }
+      }
+      draw();
+    }
+    return;
+  }
+
+  if (draggingToken) {
+    draggingToken.x = p.x;
+    draggingToken.y = p.y;
+    dragMoved = true;
+    draw();
+    return;
+  }
+
+  if (drawingLine) {
+    if (drawingLine.shape === 'straight') {
+      drawingLine.x2 = p.x;
+      drawingLine.y2 = p.y;
+    } else if (drawingLine.shape === 'curve') {
+      drawingLine.x2 = p.x;
+      drawingLine.y2 = p.y;
+      const mx = (drawingLine.x1 + p.x) / 2;
+      const my = (drawingLine.y1 + p.y) / 2;
+      const dx = p.x - drawingLine.x1;
+      const dy = p.y - drawingLine.y1;
+      const len = Math.hypot(dx, dy) || 1;
+      const offset = Math.min(60, len * 0.28);
+      drawingLine.cx = mx - (dy / len) * offset;
+      drawingLine.cy = my + (dx / len) * offset;
+    } else if (drawingLine.shape === 'free') {
+      rawFreePoints.push(p);
+      drawingLine.points = rawFreePoints;
+    }
+    draw();
+  }
+});
+
+canvas.addEventListener('pointerup', (e) => {
+  if (e.pointerId !== activePointerId) return;
+  activePointerId = null;
+
+  if (draggingHandle) {
+    if (draggingHandle.type === 'node' && !dragMoved && selectedLineId) {
+      // Tap (without dragging) on a middle node toggles Corner (straight) <-> Curve (smooth)
+      const sel = lines.find(l => l.id === selectedLineId);
+      if (sel && sel.nodes) {
+        const idx = draggingHandle.index;
+        if (idx > 0 && idx < sel.nodes.length - 1) {
+          sel.nodes[idx].corner = !sel.nodes[idx].corner;
+          pushHistory();
+          showToast(sel.nodes[idx].corner ? '🟧 角（直線）に切り替えました' : '🟢 カーブ（曲線）に切り替えました');
+        }
+      }
+    } else if (dragMoved) {
+      pushHistory();
+    }
+    draggingHandle = null;
+    dragMoved = false;
+    draw();
+    return;
+  }
+  if (draggingToken) {
+    if (dragMoved) pushHistory();
+    draggingToken = null;
+    dragMoved = false;
+    draw();
+    return;
+  }
+
+  if (drawingLine) {
+    let valid = false;
+    if (drawingLine.shape === 'straight' || drawingLine.shape === 'curve') {
+      valid = dist(drawingLine.x1, drawingLine.y1, drawingLine.x2, drawingLine.y2) >= 20;
+    } else if (drawingLine.shape === 'free') {
+      if (rawFreePoints.length >= 3) {
+        drawingLine.nodes = simplifyToNodes(rawFreePoints);
+        delete drawingLine.points;
+        const p0 = drawingLine.nodes[0];
+        const pEnd = drawingLine.nodes[drawingLine.nodes.length - 1];
+        valid = dist(p0.x, p0.y, pEnd.x, pEnd.y) >= 20 || rawFreePoints.length >= 8;
+      }
+    }
+
+    if (valid) {
+      lines.push(drawingLine);
+      pushHistory();
+      if (drawingLine.shape === 'curve') {
+        const newId = drawingLine.id;
+        drawingLine = null;
+        rawFreePoints = [];
+        setMode('select');
+        selectLine(newId);
+        showToast('緑の丸をドラッグ、または「向き反転」で調整できます');
+        return;
+      } else if (drawingLine.shape === 'free') {
+        const newId = drawingLine.id;
+        drawingLine = null;
+        rawFreePoints = [];
+        setMode('select');
+        selectLine(newId);
+        showToast('点をドラッグで移動／タップで🟢曲線⇔🟧直線切替');
+        return;
+      }
+    }
+    drawingLine = null;
+    rawFreePoints = [];
+    draw();
+  }
+});
+
+canvas.addEventListener('pointercancel', () => resetPointerState());
+
+function getPathLength(pts) {
+  let total = 0;
+  for (let i = 1; i < pts.length; i++) {
+    total += dist(pts[i-1].x, pts[i-1].y, pts[i].x, pts[i].y);
+  }
+  return total;
+}
+
+function getPointAtProgress(pts, ratio) {
+  if (pts.length === 0) return { x: 0, y: 0 };
+  if (ratio <= 0) return pts[0];
+  if (ratio >= 1) return pts[pts.length - 1];
+  const totalLen = getPathLength(pts);
+  let target = totalLen * ratio;
+  for (let i = 1; i < pts.length; i++) {
+    const seg = dist(pts[i-1].x, pts[i-1].y, pts[i].x, pts[i].y);
+    if (target <= seg || i === pts.length - 1) {
+      const t = seg > 0 ? target / seg : 0;
+      return {
+        x: pts[i-1].x + (pts[i].x - pts[i-1].x) * t,
+        y: pts[i-1].y + (pts[i].y - pts[i-1].y) * t
+      };
+    }
+    target -= seg;
+  }
+  return pts[pts.length - 1];
+}
+
+// Find closest point and progress ratio (0..1) along a sampled path
+function findClosestProgressOnPath(pts, px, py) {
+  if (!pts || pts.length < 2) return { ratio: 0, dist: Infinity, pt: { x: px, y: py } };
+  const totalLen = getPathLength(pts);
+  if (totalLen === 0) return { ratio: 0, dist: dist(px, py, pts[0].x, pts[0].y), pt: pts[0] };
+
+  let bestDist = Infinity;
+  let bestLen = 0;
+  let bestPt = pts[0];
+  let accLen = 0;
+
+  for (let i = 0; i < pts.length - 1; i++) {
+    const x1 = pts[i].x, y1 = pts[i].y;
+    const x2 = pts[i + 1].x, y2 = pts[i + 1].y;
+    const segLen = dist(x1, y1, x2, y2);
+    const dx = x2 - x1, dy = y2 - y1;
+    const l2 = dx * dx + dy * dy;
+    let t = 0;
+    if (l2 > 0) {
+      t = Math.max(0, Math.min(1, ((px - x1) * dx + (py - y1) * dy) / l2));
+    }
+    const cx = x1 + t * dx;
+    const cy = y1 + t * dy;
+    const d = dist(px, py, cx, cy);
+    if (d < bestDist) {
+      bestDist = d;
+      bestLen = accLen + t * segLen;
+      bestPt = { x: cx, y: cy };
+    }
+    accLen += segLen;
+  }
+  return { ratio: bestLen / totalLen, dist: bestDist, pt: bestPt };
+}
+
+// Evaluate runner's progress ratio (0..1) at a given time using piecewise-linear keyframes
+function evalKeyframes(keyframes, t) {
+  if (!keyframes || keyframes.length === 0) return 0;
+  if (t <= keyframes[0].time) return keyframes[0].ratio;
+  const last = keyframes[keyframes.length - 1];
+  if (t >= last.time) return last.ratio;
+  for (let i = 0; i < keyframes.length - 1; i++) {
+    const k0 = keyframes[i];
+    const k1 = keyframes[i + 1];
+    if (t >= k0.time && t <= k1.time) {
+      const dt = k1.time - k0.time;
+      if (dt <= 0) return k1.ratio;
+      const alpha = (t - k0.time) / dt;
+      return k0.ratio + (k1.ratio - k0.ratio) * alpha;
+    }
+  }
+  return last.ratio;
+}
+
+// Compute expected time for a runner to reach targetRatio given their current keyframes
+function getTimeAtRatio(rt, targetRatio) {
+  const kfs = rt.keyframes;
+  if (!kfs || kfs.length === 0) {
+    return rt.startDelay + targetRatio * rt.duration;
+  }
+  // Find surrounding keyframes by ratio
+  for (let i = 0; i < kfs.length; i++) {
+    if (Math.abs(kfs[i].ratio - targetRatio) < 0.001) return kfs[i].time;
+    if (i < kfs.length - 1 && targetRatio > kfs[i].ratio && targetRatio < kfs[i + 1].ratio) {
+      const dr = kfs[i + 1].ratio - kfs[i].ratio;
+      const alpha = dr > 0 ? (targetRatio - kfs[i].ratio) / dr : 0;
+      return kfs[i].time + (kfs[i + 1].time - kfs[i].time) * alpha;
+    }
+  }
+  // Extrapolate before first or after last keyframe using base speed (duration per 1.0 ratio)
+  if (targetRatio < kfs[0].ratio) {
+    return kfs[0].time - (kfs[0].ratio - targetRatio) * rt.duration;
+  }
+  const last = kfs[kfs.length - 1];
+  return last.time + (targetRatio - last.ratio) * rt.duration;
+}
+
+function addKeyframe(rt, ratio, time, eventType = 'move') {
+  const idx = rt.keyframes.findIndex(k => Math.abs(k.ratio - ratio) < 0.02);
+  if (idx >= 0) {
+    rt.keyframes[idx].time = time;
+    rt.keyframes[idx].eventType = eventType;
+  } else {
+    rt.keyframes.push({ ratio, time, eventType });
+    rt.keyframes.sort((a, b) => a.ratio - b.ratio);
+  }
+}
+
+function finalizeRunnerKeyframes(rt) {
+  // Speed multipliers:
+  // - Carrying ball (after catch or initial carrier): 1.35x faster (overtakes passer!)
+  // - After passing out (no more catches): 0.65x slower (lets receiver overtake cleanly)
+  // - Re-positioning between pass-out and next catch: handled by keyframe sync + faster base
+  if (rt.keyframes.length === 0) {
+    const speedMult = rt.isInitialCarrier ? 1.30 : 1.0;
+    rt.keyframes = [
+      { ratio: 0, time: rt.startDelay },
+      { ratio: 1, time: rt.startDelay + (rt.duration / speedMult) }
+    ];
+    return;
+  }
+  rt.keyframes.sort((a, b) => a.ratio - b.ratio);
+  // Ensure monotonic increasing times (if re-catching after a pass-out, move quickly at 1.25x)
+  for (let i = 1; i < rt.keyframes.length; i++) {
+    if (rt.keyframes[i].time <= rt.keyframes[i - 1].time) {
+      const dr = Math.max(0.05, rt.keyframes[i].ratio - rt.keyframes[i - 1].ratio);
+      const segMult = (rt.keyframes[i - 1].eventType === 'release' && rt.keyframes[i].eventType === 'catch') ? 1.25 : 1.0;
+      rt.keyframes[i].time = rt.keyframes[i - 1].time + (dr * rt.duration) / segMult;
+    }
+  }
+  // Add start (ratio 0) if missing
+  if (rt.keyframes[0].ratio > 0.01) {
+    const k0 = rt.keyframes[0];
+    // Initial carrier accelerates toward first release; receiver runs at normal speed until catch
+    const startMult = rt.isInitialCarrier ? 1.25 : 1.0;
+    const t0 = k0.time - (k0.ratio * rt.duration) / startMult;
+    rt.keyframes.unshift({ ratio: 0, time: t0, eventType: 'start' });
+  } else {
+    rt.keyframes[0].ratio = 0;
+  }
+  // Add end (ratio 1) if missing
+  const last = rt.keyframes[rt.keyframes.length - 1];
+  if (last.ratio < 0.99) {
+    // If last event was 'catch' -> sprint with the ball (1.35x) to overtake passer!
+    // If last event was 'release' -> ease off (0.65x) so receiver clearly overtakes!
+    let endMult = 1.0;
+    if (last.eventType === 'catch') endMult = 1.35;
+    else if (last.eventType === 'release') endMult = 0.65;
+    const tEnd = last.time + ((1 - last.ratio) * rt.duration) / endMult;
+    rt.keyframes.push({ ratio: 1, time: tEnd, eventType: 'end' });
+  } else {
+    last.ratio = 1;
+  }
+}
+
+function togglePlay() {
+  if (isPlaying) {
+    stopPlay(false);
+    return;
+  }
+  if (lines.length === 0) {
+    showToast('先にコマの近くから線を描いてください');
+    return;
+  }
+
+  selectLine(null);
+  if (!savedPreAnimTokens) {
+    savedPreAnimTokens = tokens.map(t => ({ ...t }));
+  } else {
+    tokens = savedPreAnimTokens.map(t => ({ ...t }));
+  }
+
+  const playMode = document.getElementById('playOrder').value;
+  const ballToken = tokens.find(t => t.team === 'ball');
+
+  // 1. Separate run/decoy lines and pass lines
+  const runTasks = [];
+  const passLines = [];
+  const usedTokens = new Set();
+
+  lines.forEach((ln) => {
+    const pts = getLineSamplePoints(ln, 60);
+    if (pts.length < 2) return;
+    if (ln.type === 'pass') {
+      passLines.push({ ln, pts, startPt: pts[0], endPt: pts[pts.length - 1] });
+    } else {
+      const startPt = pts[0];
+      let targetToken = null;
+      let bestDist = 75;
+      tokens.forEach(tk => {
+        if (tk.team === 'ball') return;
+        const d = dist(tk.x, tk.y, startPt.x, startPt.y);
+        if (d < bestDist && !usedTokens.has(tk.id)) {
+          bestDist = d;
+          targetToken = tk;
+        }
+      });
+      if (targetToken) {
+        usedTokens.add(targetToken.id);
+        const pathLen = getPathLength(pts);
+        const isDecoy = (ln.type === 'decoy');
+        const spMode = ln.speedMode || 'normal';
+        const userSpeedMult = spMode === 'fast' ? 1.4 : (spMode === 'slow' ? 0.7 : 1.0);
+        const manualDelayMs = (ln.delaySec || 0) * 1000;
+        // Unified base speed (210 logical px/sec) scaled by per-line userSpeedMult
+        const dur = Math.max(250, (pathLen / (210 * userSpeedMult)) * 1000);
+        runTasks.push({
+          token: targetToken,
+          pathPoints: pts,
+          startDelay: manualDelayMs,
+          manualDelayMs: manualDelayMs,
+          duration: dur,
+          isDecoy: isDecoy,
+          isInitialCarrier: false,
+          keyframes: [],
+          scheduled: false
+        });
+      }
+    }
+  });
+
+  // 2. Build ball timeline (carry -> pass -> carry -> pass ...)
+  const ballSegments = [];
+  let initialCarrier = null;
+
+  if (ballToken) {
+    let bestD = 85;
+    tokens.forEach(tk => {
+      if (tk.team === 'ball') return;
+      const d = dist(tk.x, tk.y, ballToken.x, ballToken.y);
+      const hasRun = runTasks.some(r => r.token.id === tk.id);
+      const score = d - (hasRun ? 15 : 0);
+      if (d < 85 && score < bestD) {
+        bestD = score;
+        initialCarrier = tk;
+      }
+    });
+    if (initialCarrier) {
+      const initTask = runTasks.find(r => r.token.id === initialCarrier.id);
+      if (initTask) initTask.isInitialCarrier = true;
+    }
+  }
+
+  if (playMode === 'auto' && passLines.length > 0 && runTasks.length > 0) {
+    let currentCarrierToken = initialCarrier;
+    let currentTime = 0;
+    const passEvents = [];
+
+    passLines.forEach((pl, pIdx) => {
+      // Find passer task (closest non-decoy path to pass start)
+      let passerTask = null;
+      let bestPasserProj = { ratio: 0, dist: Infinity, pt: pl.startPt };
+      runTasks.forEach(rt => {
+        if (rt.isDecoy) return;
+        const proj = findClosestProgressOnPath(rt.pathPoints, pl.startPt.x, pl.startPt.y);
+        const bonus = (currentCarrierToken && rt.token.id === currentCarrierToken.id) ? -25 : 0;
+        const curBestBonus = (passerTask && currentCarrierToken && passerTask.token.id === currentCarrierToken.id) ? -25 : 0;
+        if (proj.dist + bonus < bestPasserProj.dist + curBestBonus) {
+          bestPasserProj = proj;
+          passerTask = rt;
+        }
+      });
+
+      // Find receiver task (closest non-decoy path to pass end, excluding passer)
+      let receiverTask = null;
+      let bestReceiverProj = { ratio: 0, dist: Infinity, pt: pl.endPt };
+      runTasks.forEach(rt => {
+        if (rt.isDecoy) return;
+        if (passerTask && rt.token.id === passerTask.token.id) return;
+        const proj = findClosestProgressOnPath(rt.pathPoints, pl.endPt.x, pl.endPt.y);
+        if (proj.dist < bestReceiverProj.dist) {
+          bestReceiverProj = proj;
+          receiverTask = rt;
+        }
+      });
+
+      if (passerTask && bestPasserProj.dist < 130) {
+        if (pIdx === 0 && !initialCarrier) {
+          initialCarrier = passerTask.token;
+          currentCarrierToken = passerTask.token;
+        }
+
+        // Compute when passer reaches release point
+        let releaseTime;
+        if (!passerTask.scheduled) {
+          passerTask.startDelay = Math.max(0, currentTime);
+          passerTask.scheduled = true;
+          const mult = passerTask.isInitialCarrier ? 1.25 : 1.0;
+          releaseTime = passerTask.startDelay + (bestPasserProj.ratio * passerTask.duration) / mult;
+        } else {
+          // Already caught ball earlier -> accelerate (1.30x) to next pass release!
+          const prevKf = passerTask.keyframes[passerTask.keyframes.length - 1];
+          if (prevKf && bestPasserProj.ratio > prevKf.ratio) {
+            releaseTime = prevKf.time + ((bestPasserProj.ratio - prevKf.ratio) * passerTask.duration) / 1.30;
+          } else {
+            releaseTime = getTimeAtRatio(passerTask, bestPasserProj.ratio);
+          }
+        }
+
+        // Guarantee sequential pass order (never release before previous catch)
+        if (pIdx > 0 && releaseTime < currentTime + 120) {
+          releaseTime = currentTime + 180;
+        }
+        addKeyframe(passerTask, bestPasserProj.ratio, releaseTime, 'release');
+
+        // Crisp pass speed (180ms..520ms)
+        const passDist = dist(bestPasserProj.pt.x, bestPasserProj.pt.y, pl.endPt.x, pl.endPt.y);
+        const flyDur = Math.max(180, Math.min(520, (passDist / 480) * 1000));
+        const catchTime = releaseTime + flyDur;
+
+        // Carry segment before this pass
+        if (currentCarrierToken && releaseTime > currentTime) {
+          ballSegments.push({
+            type: 'carry',
+            token: currentCarrierToken,
+            startTime: currentTime,
+            endTime: releaseTime
+          });
+        }
+
+        // Sync receiver to arrive at catchPt EXACTLY at catchTime (even if already scheduled earlier, e.g., loop!)
+        let catchPt = pl.endPt;
+        if (receiverTask && bestReceiverProj.dist < 130) {
+          catchPt = bestReceiverProj.pt;
+          addKeyframe(receiverTask, bestReceiverProj.ratio, catchTime, 'catch');
+          receiverTask.scheduled = true;
+        }
+
+        // Ball flight segment
+        ballSegments.push({
+          type: 'fly',
+          fromPt: bestPasserProj.pt,
+          toPt: catchPt,
+          startTime: releaseTime,
+          endTime: catchTime
+        });
+        passEvents.push({ releaseTime, startPt: bestPasserProj.pt, endPt: catchPt });
+
+        currentTime = catchTime;
+        currentCarrierToken = (receiverTask && bestReceiverProj.dist < 130) ? receiverTask.token : null;
+      } else {
+        const releaseTime = currentTime + 350;
+        const passDist = dist(pl.startPt.x, pl.startPt.y, pl.endPt.x, pl.endPt.y);
+        const flyDur = Math.max(180, Math.min(520, (passDist / 480) * 1000));
+        const catchTime = releaseTime + flyDur;
+        if (currentCarrierToken && releaseTime > currentTime) {
+          ballSegments.push({
+            type: 'carry',
+            token: currentCarrierToken,
+            startTime: currentTime,
+            endTime: releaseTime
+          });
+        }
+        ballSegments.push({
+          type: 'fly',
+          fromPt: pl.startPt,
+          toPt: pl.endPt,
+          startTime: releaseTime,
+          endTime: catchTime
+        });
+        passEvents.push({ releaseTime, startPt: pl.startPt, endPt: pl.endPt });
+        currentTime = catchTime;
+        if (receiverTask && bestReceiverProj.dist < 130) {
+          currentCarrierToken = receiverTask.token;
+        }
+      }
+    });
+
+    // Schedule decoy runners so they finish BEFORE the pass to the next receiver is released
+    if (passEvents.length > 0) {
+      runTasks.forEach(rt => {
+        if (!rt.isDecoy) return;
+        const midPt = rt.pathPoints[Math.floor(rt.pathPoints.length / 2)];
+        let targetPass = passEvents[0];
+        let bestD = Infinity;
+        passEvents.forEach(pe => {
+          const d = Math.min(
+            dist(midPt.x, midPt.y, pe.startPt.x, pe.startPt.y),
+            dist(midPt.x, midPt.y, pe.endPt.x, pe.endPt.y)
+          );
+          if (d < bestD) {
+            bestD = d;
+            targetPass = pe;
+          }
+        });
+        // Decoy starts early at natural speed and finishes pulling defenders ~250ms before pass release
+        const finishTime = targetPass.releaseTime - 250;
+        const startTime = finishTime - rt.duration;
+        rt.keyframes = [
+          { ratio: 0, time: startTime },
+          { ratio: 1, time: finishTime }
+        ];
+        rt.scheduled = true;
+      });
+    }
+
+    // Finalize all runner keyframes
+    runTasks.forEach(rt => {
+      finalizeRunnerKeyframes(rt);
+      if (rt.manualDelayMs) {
+        const hasPassEvent = rt.keyframes.some(k => k.eventType === 'release' || k.eventType === 'catch');
+        if (!hasPassEvent) {
+          // Non-pass runner or decoy: shift entire timeline by manualDelayMs
+          rt.keyframes.forEach(k => { k.time += rt.manualDelayMs; });
+        } else if (rt.keyframes.length >= 2) {
+          // Pass-linked runner: shift start time (ratio 0) while preserving pass sync
+          const nextEventTime = rt.keyframes[1].time;
+          const shiftedStart = rt.keyframes[0].time + rt.manualDelayMs;
+          rt.keyframes[0].time = Math.min(shiftedStart, nextEventTime - 180);
+        }
+      }
+    });
+
+    // Normalize all times so the earliest runner starts at t = 0
+    let minStart = 0;
+    runTasks.forEach(rt => {
+      if (rt.keyframes.length > 0 && rt.keyframes[0].time < minStart) {
+        minStart = rt.keyframes[0].time;
+      }
+    });
+    if (minStart < 0) {
+      const shift = -minStart;
+      runTasks.forEach(rt => {
+        rt.keyframes.forEach(k => { k.time += shift; });
+      });
+      ballSegments.forEach(bs => {
+        bs.startTime += shift;
+        bs.endTime += shift;
+      });
+      currentTime += shift;
+    }
+
+    if (currentCarrierToken) {
+      ballSegments.push({
+        type: 'carry',
+        token: currentCarrierToken,
+        startTime: currentTime,
+        endTime: 999999
+      });
+    }
+  } else {
+    runTasks.forEach(rt => finalizeRunnerKeyframes(rt));
+    if (initialCarrier) {
+      ballSegments.push({
+        type: 'carry',
+        token: initialCarrier,
+        startTime: 0,
+        endTime: 999999
+      });
+    }
+    passLines.forEach((pl, idx) => {
+      const st = 500 + idx * 650;
+      ballSegments.push({
+        type: 'fly',
+        fromPt: pl.startPt,
+        toPt: pl.endPt,
+        startTime: st,
+        endTime: st + 380
+      });
+    });
+  }
+
+  if (runTasks.length === 0 && ballSegments.length === 0) {
+    showToast('コマのすぐ近くから線を引くと動きます');
+    return;
+  }
+
+  let totalDur = 0;
+  runTasks.forEach(rt => {
+    if (rt.keyframes.length > 0) {
+      totalDur = Math.max(totalDur, rt.keyframes[rt.keyframes.length - 1].time);
+    }
+  });
+  ballSegments.forEach(bs => {
+    if (bs.endTime < 900000) totalDur = Math.max(totalDur, bs.endTime + 200);
+  });
+
+  isPlaying = true;
+  animStartTime = performance.now();
+  const btn = document.getElementById('playBtn');
+  btn.textContent = '⏸ 一時停止';
+  btn.classList.remove('play');
+  btn.classList.add('stop');
+
+  function step(now) {
+    if (!isPlaying) return;
+    const speed = parseFloat(document.getElementById('playSpeed').value) || 1;
+    const elapsed = (now - animStartTime) * speed;
+
+    // 1. Update runners using synced keyframes
+    runTasks.forEach(task => {
+      const prog = evalKeyframes(task.keyframes, elapsed);
+      const pos = getPointAtProgress(task.pathPoints, prog);
+      task.token.x = pos.x;
+      task.token.y = pos.y;
+    });
+
+    // 2. Update ball along carry / fly segments
+    if (ballToken && ballSegments.length > 0) {
+      let activeSeg = ballSegments[0];
+      for (let i = 0; i < ballSegments.length; i++) {
+        if (elapsed >= ballSegments[i].startTime) {
+          activeSeg = ballSegments[i];
+        }
+      }
+      if (activeSeg.type === 'carry' && activeSeg.token) {
+        ballToken.x = activeSeg.token.x + 14;
+        ballToken.y = activeSeg.token.y + 4;
+      } else if (activeSeg.type === 'fly') {
+        const dur = Math.max(1, activeSeg.endTime - activeSeg.startTime);
+        const prog = Math.max(0, Math.min(1, (elapsed - activeSeg.startTime) / dur));
+        ballToken.x = activeSeg.fromPt.x + (activeSeg.toPt.x - activeSeg.fromPt.x) * prog;
+        ballToken.y = activeSeg.fromPt.y + (activeSeg.toPt.y - activeSeg.fromPt.y) * prog;
+      }
+    }
+
+    draw(true);
+
+    if (elapsed >= totalDur) {
+      stopPlay(false);
+      showToast('再生完了（「元に戻す」で開始位置に戻ります）');
+    } else {
+      animFrameId = requestAnimationFrame(step);
+    }
+  }
+  animFrameId = requestAnimationFrame(step);
+}
+
+function stopPlay(restorePositions) {
+  isPlaying = false;
+  cancelAnimationFrame(animFrameId);
+  const btn = document.getElementById('playBtn');
+  btn.textContent = '▶ 動かす';
+  btn.classList.remove('stop');
+  btn.classList.add('play');
+  if (restorePositions && savedPreAnimTokens) {
+    tokens = savedPreAnimTokens.map(t => ({ ...t }));
+    savedPreAnimTokens = null;
+  }
+  draw();
+}
+
+function resetAnimPos() {
+  stopPlay(true);
+  showToast('コマを元の位置に戻しました');
+}
+
+const STORAGE_KEY = 'tag_tactics_saved_plays_v1';
+
+function getSavedPlays() {
+  try {
+    return JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+  } catch (e) {
+    return [];
+  }
+}
+
+function openSaveModal() {
+  if (isPlaying) stopPlay(true);
+  renderSavedList();
+  document.getElementById('saveModal').classList.add('show');
+}
+
+function closeSaveModal() {
+  document.getElementById('saveModal').classList.remove('show');
+}
+
+function saveCurrentPlay() {
+  const input = document.getElementById('playNameInput');
+  const name = input.value.trim() || ('戦術 ' + new Date().toLocaleTimeString('ja-JP', { hour: '2-digit', minute: '2-digit' }));
+  const plays = getSavedPlays();
+  const baseTokens = savedPreAnimTokens || tokens;
+
+  const entry = {
+    id: 'play_' + Date.now(),
+    name,
+    formation: currentFormation,
+    updatedAt: new Date().toLocaleString('ja-JP', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }),
+    tokens: baseTokens.map(t => ({ ...t })),
+    lines: JSON.parse(JSON.stringify(lines))
+  };
+
+  const existIdx = plays.findIndex(p => p.name === name);
+  if (existIdx >= 0) {
+    plays[existIdx] = entry;
+  } else {
+    plays.unshift(entry);
+  }
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(plays));
+  input.value = '';
+  renderSavedList();
+  showToast(`「${name}」を保存しました`);
+}
+
+function loadPlay(id) {
+  const plays = getSavedPlays();
+  const target = plays.find(p => p.id === id);
+  if (!target) return;
+  if (target.formation) {
+    currentFormation = target.formation;
+    document.getElementById('btnFormOne').classList.toggle('active-form', currentFormation === 'one');
+    document.getElementById('btnFormBoth').classList.toggle('active-form', currentFormation === 'both');
+  }
+  tokens = target.tokens.map(t => ({ ...t }));
+  lines = JSON.parse(JSON.stringify(target.lines));
+  savedPreAnimTokens = null;
+  selectLine(null);
+  pushHistory();
+  closeSaveModal();
+  setMode('select');
+  showToast(`「${target.name}」を開きました（線をタップで編集可）`);
+}
+
+function deleteSavedPlay(id) {
+  if (!confirm('この保存データを削除しますか？')) return;
+  const plays = getSavedPlays().filter(p => p.id !== id);
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(plays));
+  renderSavedList();
+}
+
+function renderSavedList() {
+  const list = document.getElementById('savedList');
+  const plays = getSavedPlays();
+  if (plays.length === 0) {
+    list.innerHTML = '<div style="text-align:center;color:#94a3b8;padding:16px;font-size:13px;">まだ保存された戦術はありません</div>';
+    return;
+  }
+  list.innerHTML = '';
+  plays.forEach(p => {
+    const div = document.createElement('div');
+    div.className = 'saved-item';
+    div.innerHTML = `
+      <div>
+        <div class="saved-name">${p.name}</div>
+        <div class="saved-meta">${p.updatedAt} ・ 線 ${p.lines.length}本</div>
+      </div>
+      <div class="saved-actions">
+        <button class="h-btn primary" onclick="loadPlay('${p.id}')">開く</button>
+        <button class="h-btn danger" onclick="deleteSavedPlay('${p.id}')">削除</button>
+      </div>
+    `;
+    list.appendChild(div);
+  });
+}
+
+function exportPNG() {
+  if (isPlaying) stopPlay(true);
+  draw(true);
+  const link = document.createElement('a');
+  link.download = 'tactics-' + Date.now() + '.png';
+  link.href = canvas.toDataURL('image/png');
+  link.click();
+  draw(false);
+  showToast('静止画（PNG）を保存しました');
+}
+
+resizeCanvas();
+</script>
+</body>
+</html>
